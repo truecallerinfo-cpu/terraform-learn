@@ -11,6 +11,7 @@ variable "my_ip" {}
 variable "instance_type" {}
 variable "my_public_key" {}
 variable "public_key_location" {}
+variable "private_key_location" {}
 
 resource "aws_vpc" "myapp-vpc" {
   cidr_block = var.vpc_cidr_block
@@ -123,9 +124,30 @@ resource "aws_instance" "myapp-server" {
 #                 docker run -d --name nginx --restart unless-stopped -p 8080:80 nginx 
 #             EOF
   
-  user_data = file("entry_script.sh")
-
+  #user_data = file("entry_script.sh")
   user_data_replace_on_change = true
+
+  connection {
+    type = "ssh"
+    host = self.public_ip
+    user = "ec2-user"
+    private_key = file(var.private_key_location)
+  }
+
+#   provisioner "file" {
+#     source = "entry_script.sh"
+#     destination = "/home/ec2-user/entry_script.sh"
+#   }
+
+  provisioner "remote-exec" {
+    #inline = ["/home/ec2-user/entry_script.sh"] 
+    script = "entry_script.sh"
+  }
+
+  provisioner "local-exec" {
+    command = "echo ${self.public_ip}"
+  }
+
   tags = {
     Name: "${var.env_prefix}-server"
   }
